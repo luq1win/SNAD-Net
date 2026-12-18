@@ -1,0 +1,77 @@
+data_root: ./datasets_raw
+
+split_root: ./data
+
+output: ./runs
+
+seed: 3407
+
+device: cuda
+
+workers: 4
+
+size: 512
+
+batch: 2
+
+pretrained: true
+
+weight_decay: 0.0001
+
+patience: 30
+
+threshold: 0.5
+
+legacy_aux: false
+
+aux: 0.4
+
+supervised:
+
+  epochs: 200
+
+  lr: 0.0001
+
+  mix: 0.5
+
+
+semi:
+
+  epochs: 200
+
+  lr: 0.00005
+
+  gan_lr: 0.0002
+
+  confidence: 0.95
+
+  consistency: 0.1
+
+  feedback: 0.05
+
+  mix_u: 0.1
+
+  milestones: [5, 25, 50]
+
+
+datasets:
+
+  BUSI:
+    backbone: resnet50
+    map_size: 16
+    role: validation
+
+  UDIAT:
+    backbone: resnet50
+    map_size: 16
+    role: validation
+
+  ISIC-2016:
+    backbone: segformer_b4
+    map_size: 16
+    role: test
+
+  Kvasir-SEG:
+    backbone: segformer_b4
+    map_size: 16
+    role: test
