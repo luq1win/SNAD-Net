@@ -22,7 +22,6 @@ from .loss import seg
 
 
 def set_seed(seed):
-    """Initialize random seeds."""
 
     random.seed(seed)
 
@@ -210,7 +209,7 @@ def setup(stage):
 
 
 def loader(c, key):
-    """Build a data loader."""
+
 
     training = key != "val"
 
@@ -267,11 +266,12 @@ def step(optimizer, loss):
 
 @torch.no_grad()
 def validate(model, data_loader, c):
-    """Evaluate validation loss and image-level IoU."""
+
 
     model.eval()
 
-    scores = []
+    dice_scores = []
+    iou_scores = []
     losses = []
 
     for x, (y, _), _ids in data_loader:
@@ -300,16 +300,22 @@ def validate(model, data_loader, c):
 
             intersection = np.logical_and(gt_mask, pred_mask).sum()
             union = np.logical_or(gt_mask, pred_mask).sum()
+            denominator = gt_mask.sum() + pred_mask.sum()
+            dice = (
+                 2.0 * intersection / denominator
+                 if denominator > 0 else 1.0
+                )
             iou = intersection / union if union > 0 else 1.0
-            scores.append(iou)
-            
+            dice_scores.append(dice)
+            iou_scores.append(iou)
 
            
 
     return (
-        float(np.mean(losses)),
-        float(np.mean(scores)),
-    )
+    float(np.mean(losses)),
+    float(np.mean(dice_scores)),
+    float(np.mean(iou_scores)),
+)
 
 
 def fit(model, optimizer, epoch_fn, c):
@@ -328,7 +334,7 @@ def fit(model, optimizer, epoch_fn, c):
         patience=c["patience"],
     )
 
-    best_iou = -1.0
+    best_score = -1.0
 
     log_file = output / "log.csv"
 
@@ -363,17 +369,17 @@ def fit(model, optimizer, epoch_fn, c):
 
             if val_loader is not None:
 
-                val_loss, val_iou = validate(
+                val_loss, val_dice, val_iou = validate(
                     model,
                     val_loader,
                     c,
                 )
 
-                scheduler.step(val_loss)
+                score=val_dice+val_iou
 
-                if val_iou > best_iou:
+                if score> best_score:
 
-                    best_iou = val_iou
+                    best_score = score
 
                     torch.save(
                         model.state_dict(),
